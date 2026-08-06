@@ -233,3 +233,9 @@ Depois acesse `http://127.0.0.1:8000`. A interface é HTML, CSS e JavaScript sem
 ## Licença e conteúdo
 
 Defina aqui a licença do projeto antes de publicar o repositório. Vídeos, transcrições e traduções importados pertencem aos respectivos detentores de direitos; use o projeto somente com conteúdo que você tem permissão para processar.
+
+## Créditos
+
+O projeto foi idealizado e concebido por [Eduardo Ramos](https://github.com/DuXisXl).
+
+A partir da versão **v1.1**, [Ruan Vieira](https://github.com/RuanV-S) passou a desenvolver e aprimorar o projeto, contribuindo para sua evolução contínua.
