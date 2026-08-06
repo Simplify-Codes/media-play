@@ -1,0 +1,85 @@
+<title>media//play</title>
+<link rel="stylesheet" href="css/style.css?v=3">
+
+<header class="topbar">
+  <a class="logo" href="index.html"><span class="dot"></span>MEDIA//PLAY</a>
+</header>
+
+<main class="page">
+  <p class="eyebrow">Biblioteca local</p>
+  <h1 class="title">Seus cursos</h1>
+
+  <form class="import-panel" id="import-form">
+    <input
+      type="text"
+      id="import-path"
+      placeholder="Caminho da pasta do curso ou de um vídeo único (ex: C:\Cursos\Edicao-Video)"
+      autocomplete="off"
+    >
+    <button type="submit" class="btn btn-primary">+ Adicionar</button>
+  </form>
+  <p class="import-error" id="import-error" hidden></p>
+
+  <details class="setup-help" open>
+    <summary>
+      <span>
+        <span class="eyebrow">Primeiro uso</span>
+        <span class="setup-title">Preparar transcrição e tradução</span>
+      </span>
+      <span class="setup-summary">NVIDIA / CPU&nbsp; + &nbsp;Ollama</span>
+    </summary>
+
+    <div class="setup-help-body">
+      <p class="setup-intro">Escolha onde o Whisper deve processar a transcrição. NVIDIA usa CUDA; AMD e computadores sem NVIDIA devem usar o processador.</p>
+
+      <div class="setup-choice-grid" role="tablist" aria-label="Modo de processamento">
+        <button class="setup-choice is-active" type="button" data-setup-mode="nvidia" role="tab" aria-selected="true">
+          <span class="setup-choice-kicker">GPU</span>
+          <strong>NVIDIA / CUDA</strong>
+          <span>Mais rápido para vídeos longos</span>
+        </button>
+        <button class="setup-choice" type="button" data-setup-mode="cpu" role="tab" aria-selected="false">
+          <span class="setup-choice-kicker">CPU</span>
+          <strong>AMD ou sem NVIDIA</strong>
+          <span>Compatível, porém mais lento</span>
+        </button>
+      </div>
+
+      <div class="setup-guide" id="setup-guide-nvidia" data-setup-panel="nvidia" role="tabpanel">
+        <div class="setup-guide-heading"><span class="setup-number">01</span><strong>Ative o modo NVIDIA</strong></div>
+        <p>Abra o PowerShell na pasta do projeto e execute estes comandos antes de iniciar:</p>
+        <pre><code>$env:MEDIA_PLAY_WHISPER_DEVICE="cuda"
+$env:MEDIA_PLAY_WHISPER_COMPUTE_TYPE="float16"
+.\start.cmd</code></pre>
+        <p class="setup-detail">O driver NVIDIA precisa estar instalado. As bibliotecas CUDA/cuDNN do projeto são instaladas junto com o <code>requirements.txt</code>.</p>
+      </div>
+
+      <div class="setup-guide" id="setup-guide-cpu" data-setup-panel="cpu" role="tabpanel" hidden>
+        <div class="setup-guide-heading"><span class="setup-number">01</span><strong>Use o processador</strong></div>
+        <p>Esse é o caminho recomendado para AMD e para computadores sem placa NVIDIA:</p>
+        <pre><code>$env:MEDIA_PLAY_WHISPER_DEVICE="cpu"
+$env:MEDIA_PLAY_WHISPER_COMPUTE_TYPE="int8"
+.\start.cmd</code></pre>
+        <p class="setup-detail">A transcrição funciona normalmente, mas pode levar mais tempo. A variável vale para a janela atual do PowerShell.</p>
+      </div>
+
+      <div class="setup-ollama">
+        <span class="setup-number">02</span>
+        <div>
+          <strong>Prepare o Ollama</strong>
+          <p>Instale o Ollama, abra-o e baixe o modelo usado na tradução:</p>
+          <code>ollama pull qwen3.5:latest</code>
+          <p class="setup-detail">O Ollama pode usar GPU ou CPU automaticamente. Essa escolha é independente do Whisper.</p>
+        </div>
+      </div>
+    </div>
+  </details>
+
+  <div id="course-grid" class="course-grid"></div>
+  <div id="empty-state" class="empty-state" hidden>
+    Nenhum curso importado ainda.<br>Cole o caminho de uma pasta com vídeos acima pra começar.
+  </div>
+</main>
+
+<script src="js/api.js"></script>
+<script src="js/home.js?v=2"></script>

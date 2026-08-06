@@ -1,0 +1,6 @@
+.venv/
+data/
+.run/
+cursos/
+__pycache__/
+*.pyc
