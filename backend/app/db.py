@@ -74,3 +74,5 @@ def init_db():
             conn.execute("ALTER TABLE videos ADD COLUMN dub_progress_total INTEGER")
         if "dub_started_at" not in columns:
             conn.execute("ALTER TABLE videos ADD COLUMN dub_started_at TEXT")
+        if "section" not in columns:
+            conn.execute("ALTER TABLE videos ADD COLUMN section TEXT NOT NULL DEFAULT ''")

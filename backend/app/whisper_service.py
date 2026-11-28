@@ -30,6 +30,10 @@ def _register_cuda_dll_dirs() -> None:
     os.environ["PATH"] = os.pathsep.join(bin_dirs + [os.environ.get("PATH", "")])
 
 
+def is_loaded() -> bool:
+    return _model is not None
+
+
 def get_model() -> WhisperModel:
     global _model
     if _model is None:

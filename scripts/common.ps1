@@ -79,3 +79,67 @@ function Wait-ForHttpReady {
     }
     return $false
 }
+
+# ---------- config persistida (config.env) ----------
+
+function Import-ProjectConfig {
+    param([string]$ProjectRoot)
+    $configFile = Join-Path $ProjectRoot "config.env"
+    if (-not (Test-Path $configFile)) { return $false }
+    foreach ($line in Get-Content -Path $configFile) {
+        $trimmed = $line.Trim()
+        if (-not $trimmed -or $trimmed.StartsWith("#") -or -not $trimmed.Contains("=")) { continue }
+        $name, $value = $trimmed.Split("=", 2)
+        $name = $name.Trim()
+        # Variaveis ja definidas na janela atual tem prioridade sobre o arquivo.
+        if (-not [Environment]::GetEnvironmentVariable($name, "Process")) {
+            [Environment]::SetEnvironmentVariable($name, $value.Trim(), "Process")
+        }
+    }
+    return $true
+}
+
+# ---------- Ollama ----------
+
+$OllamaApiUrl = "http://127.0.0.1:11434/api/tags"
+
+function Find-OllamaExe {
+    $cmd = Get-Command ollama -ErrorAction SilentlyContinue
+    if ($cmd) { return $cmd.Source }
+    $candidates = @(
+        (Join-Path $env:LOCALAPPDATA "Programs\Ollama\ollama.exe"),
+        (Join-Path $env:ProgramFiles "Ollama\ollama.exe")
+    )
+    foreach ($path in $candidates) { if (Test-Path $path) { return $path } }
+    return $null
+}
+
+function Start-OllamaIfNeeded {
+    if (Test-HttpReady -Url $OllamaApiUrl) { return $true }
+    $exe = Find-OllamaExe
+    if (-not $exe) { return $false }
+    $appExe = Join-Path (Split-Path -Parent $exe) "ollama app.exe"
+    if (Test-Path $appExe) {
+        Start-Process -FilePath $appExe | Out-Null
+    } else {
+        Start-Process -FilePath $exe -ArgumentList "serve" -WindowStyle Hidden | Out-Null
+    }
+    return (Wait-ForHttpReady -Url $OllamaApiUrl -TimeoutSeconds 40)
+}
+
+# ---------- rede local (celular) ----------
+
+$FirewallRuleName = "media play"
+
+function Test-FirewallRule {
+    return $null -ne (Get-NetFirewallRule -DisplayName $FirewallRuleName -ErrorAction SilentlyContinue)
+}
+
+function Get-PublicNetworkName {
+    # Retorna o nome da rede atual se ela estiver marcada como Publica (o firewall bloqueia o celular).
+    $profiles = Get-NetConnectionProfile -ErrorAction SilentlyContinue | Where-Object {
+        $_.IPv4Connectivity -ne "Disconnected" -and $_.NetworkCategory -eq "Public"
+    }
+    if ($profiles) { return ($profiles | Select-Object -First 1).Name }
+    return $null
+}

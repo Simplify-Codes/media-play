@@ -1,5 +1,5 @@
 <title>media//play</title>
-<link rel="stylesheet" href="css/style.css?v=3">
+<link rel="stylesheet" href="css/style.css?v=10">
 
 <header class="topbar">
   <a class="logo" href="index.html"><span class="dot"></span>MEDIA//PLAY</a>
@@ -13,65 +13,39 @@
     <input
       type="text"
       id="import-path"
-      placeholder="Caminho da pasta do curso ou de um vídeo único (ex: C:\Cursos\Edicao-Video)"
+      placeholder="Pasta do curso (pode ter subpastas por módulo) ou um vídeo único — ex: D:\Estudos\React"
       autocomplete="off"
     >
     <button type="submit" class="btn btn-primary">+ Adicionar</button>
   </form>
+  <p class="import-status" id="import-status" hidden></p>
   <p class="import-error" id="import-error" hidden></p>
 
-  <details class="setup-help" open>
+  <section class="lan-card" id="lan-card" hidden>
+    <img class="lan-qr" id="lan-qr" alt="QR code para abrir no celular" width="140" height="140">
+    <div>
+      <p class="eyebrow">Ver no celular</p>
+      <p class="lan-text">Conecte o celular no <strong>mesmo Wi-Fi</strong> deste computador e leia o QR code com a câmera, ou digite no navegador do celular:</p>
+      <code class="lan-url" id="lan-url"></code>
+      <p class="setup-detail">O PC continua fazendo a transcrição e a dublagem; o celular só assiste. Importar e remover cursos só pelo PC.</p>
+    </div>
+  </section>
+
+  <details class="setup-help" id="setup-help">
     <summary>
       <span>
-        <span class="eyebrow">Primeiro uso</span>
-        <span class="setup-title">Preparar transcrição e tradução</span>
+        <span class="eyebrow">Sistema</span>
+        <span class="setup-title">Status da instalação</span>
       </span>
-      <span class="setup-summary">NVIDIA / CPU&nbsp; + &nbsp;Ollama</span>
+      <span class="setup-summary" id="setup-summary">verificando…</span>
     </summary>
 
     <div class="setup-help-body">
-      <p class="setup-intro">Escolha onde o Whisper deve processar a transcrição. NVIDIA usa CUDA; AMD e computadores sem NVIDIA devem usar o processador.</p>
-
-      <div class="setup-choice-grid" role="tablist" aria-label="Modo de processamento">
-        <button class="setup-choice is-active" type="button" data-setup-mode="nvidia" role="tab" aria-selected="true">
-          <span class="setup-choice-kicker">GPU</span>
-          <strong>NVIDIA / CUDA</strong>
-          <span>Mais rápido para vídeos longos</span>
-        </button>
-        <button class="setup-choice" type="button" data-setup-mode="cpu" role="tab" aria-selected="false">
-          <span class="setup-choice-kicker">CPU</span>
-          <strong>AMD ou sem NVIDIA</strong>
-          <span>Compatível, porém mais lento</span>
-        </button>
-      </div>
-
-      <div class="setup-guide" id="setup-guide-nvidia" data-setup-panel="nvidia" role="tabpanel">
-        <div class="setup-guide-heading"><span class="setup-number">01</span><strong>Ative o modo NVIDIA</strong></div>
-        <p>Abra o PowerShell na pasta do projeto e execute estes comandos antes de iniciar:</p>
-        <pre><code>$env:MEDIA_PLAY_WHISPER_DEVICE="cuda"
-$env:MEDIA_PLAY_WHISPER_COMPUTE_TYPE="float16"
-.\start.cmd</code></pre>
-        <p class="setup-detail">O driver NVIDIA precisa estar instalado. As bibliotecas CUDA/cuDNN do projeto são instaladas junto com o <code>requirements.txt</code>.</p>
-      </div>
-
-      <div class="setup-guide" id="setup-guide-cpu" data-setup-panel="cpu" role="tabpanel" hidden>
-        <div class="setup-guide-heading"><span class="setup-number">01</span><strong>Use o processador</strong></div>
-        <p>Esse é o caminho recomendado para AMD e para computadores sem placa NVIDIA:</p>
-        <pre><code>$env:MEDIA_PLAY_WHISPER_DEVICE="cpu"
-$env:MEDIA_PLAY_WHISPER_COMPUTE_TYPE="int8"
-.\start.cmd</code></pre>
-        <p class="setup-detail">A transcrição funciona normalmente, mas pode levar mais tempo. A variável vale para a janela atual do PowerShell.</p>
-      </div>
-
-      <div class="setup-ollama">
-        <span class="setup-number">02</span>
-        <div>
-          <strong>Prepare o Ollama</strong>
-          <p>Instale o Ollama, abra-o e baixe o modelo usado na tradução:</p>
-          <code>ollama pull qwen3.5:latest</code>
-          <p class="setup-detail">O Ollama pode usar GPU ou CPU automaticamente. Essa escolha é independente do Whisper.</p>
-        </div>
-      </div>
+      <ul class="setup-status" id="setup-status"></ul>
+      <p class="setup-detail" id="setup-hint" hidden>
+        Algo não está pronto. Feche o media//play (<code>stop.cmd</code>), dê dois cliques em
+        <code>instalar.cmd</code> na pasta do projeto e abra de novo. O instalador continua de onde parou.
+      </p>
     </div>
   </details>
 
@@ -81,5 +55,7 @@ $env:MEDIA_PLAY_WHISPER_COMPUTE_TYPE="int8"
   </div>
 </main>
 
-<script src="js/api.js"></script>
-<script src="js/home.js?v=2"></script>
+<script src="js/api.js?v=4"></script>
+<script src="js/activity.js?v=2" defer></script>
+<script src="js/dialog.js?v=1"></script>
+<script src="js/home.js?v=7"></script>

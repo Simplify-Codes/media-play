@@ -4,3 +4,4 @@ data/
 cursos/
 __pycache__/
 *.pyc
+config.env

@@ -1,14 +1,19 @@
 import mimetypes
 import re
+import threading
+import time
+import uuid
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import db, dub_service, pipeline
-from .scanner import find_videos, title_from_filename
+import httpx
+
+from . import db, dub_service, network, ollama_service, pipeline, whisper_service
+from .scanner import find_videos, is_video, title_from_filename
 
 FRONTEND_DIR = Path(__file__).resolve().parent.parent.parent / "frontend"
 
@@ -42,48 +47,180 @@ class ProgressRequest(BaseModel):
     completed: bool = False
 
 
+# ---------- system ----------
+
+def _require_local(request: Request) -> None:
+    """Importar e remover só pelo próprio PC: no celular o app é para assistir."""
+    if not network.is_local_client(request.client.host if request.client else None):
+        raise HTTPException(403, "Essa ação só pode ser feita no computador onde o media//play está rodando.")
+
+
+@app.get("/api/lan-qr.svg")
+def lan_qr():
+    url = network.lan_url()
+    if not url:
+        raise HTTPException(404, "Acesso pela rede local desativado.")
+    try:
+        import segno
+    except ImportError:
+        raise HTTPException(404, "QR code indisponível (rode instalar.cmd de novo).")
+    svg = segno.make(url, error="m").svg_inline(scale=5, border=2, dark="#14161a", light="#ffffff")
+    return Response(svg, media_type="image/svg+xml")
+
+
+@app.get("/api/system")
+def system_status(request: Request):
+    ollama_ok = False
+    model_ok = False
+    try:
+        resp = httpx.get("http://127.0.0.1:11434/api/tags", timeout=3)
+        resp.raise_for_status()
+        ollama_ok = True
+        names = {m.get("name") for m in resp.json().get("models", [])}
+        model_ok = ollama_service.MODEL in names
+    except (httpx.HTTPError, ValueError):
+        pass
+    return {
+        "is_local": network.is_local_client(request.client.host if request.client else None),
+        "lan_url": network.lan_url(),
+        "whisper_device": whisper_service.WHISPER_DEVICE,
+        "whisper_model": whisper_service.WHISPER_MODEL,
+        "ollama_ok": ollama_ok,
+        "ollama_model": ollama_service.MODEL,
+        "ollama_model_ok": model_ok,
+    }
+
+
 # ---------- courses ----------
 
-@app.post("/api/import")
-def import_path(body: ImportRequest):
-    path = Path(body.path)
-    if not path.exists():
-        raise HTTPException(400, f"Caminho não encontrado: {body.path}")
+_import_jobs: dict[str, dict] = {}
+_import_jobs_lock = threading.Lock()
 
-    with db.get_conn() as conn:
+
+def _run_import(job: dict, path: Path) -> None:
+    def on_scan(dirs: int, videos: int) -> None:
+        job.update(dirs_scanned=dirs, videos_found=videos)
+
+    try:
         if path.is_dir():
-            videos = find_videos(path)
+            videos = find_videos(path, on_progress=on_scan)
             if not videos:
-                raise HTTPException(400, "Nenhum vídeo encontrado nessa pasta.")
-            cur = conn.execute(
-                "INSERT INTO courses (name, folder_path, created_at) VALUES (?, ?, ?)",
-                (path.name, str(path), db.now()),
-            )
-            course_id = cur.lastrowid
-            for i, v in enumerate(videos):
-                conn.execute(
-                    "INSERT INTO videos (course_id, file_path, title, order_index) VALUES (?, ?, ?, ?)",
-                    (course_id, str(v), title_from_filename(v), i),
-                )
+                raise ValueError("Nenhum vídeo encontrado nessa pasta nem nas subpastas.")
+            course_name = path.name
+            folder = path
         else:
+            videos = [(path, "")]
+            course_name = title_from_filename(path)
+            folder = path.parent
+        job.update(state="saving", videos_found=len(videos))
+
+        with db.get_conn() as conn:
             cur = conn.execute(
                 "INSERT INTO courses (name, folder_path, created_at) VALUES (?, ?, ?)",
-                (title_from_filename(path), str(path.parent), db.now()),
+                (course_name, str(folder), db.now()),
             )
             course_id = cur.lastrowid
-            conn.execute(
-                "INSERT INTO videos (course_id, file_path, title, order_index) VALUES (?, ?, ?, 0)",
-                (course_id, str(path), title_from_filename(path)),
-            )
+            video_ids = []
+            for i, (v, section) in enumerate(videos):
+                cur = conn.execute(
+                    "INSERT INTO videos (course_id, file_path, title, order_index, section) VALUES (?, ?, ?, ?, ?)",
+                    (course_id, str(v), title_from_filename(v), i, section),
+                )
+                video_ids.append(cur.lastrowid)
+
+        pipeline.enqueue_many(video_ids)
+        job.update(
+            state="done",
+            course_id=course_id,
+            course_name=course_name,
+            section_count=len({section for _, section in videos if section}),
+        )
+    except Exception as exc:
+        job.update(state="error", error=str(exc))
+
+
+@app.post("/api/import")
+def import_path(body: ImportRequest, request: Request):
+    """Começa a importar em segundo plano; o progresso sai em GET /api/import/{job_id}."""
+    _require_local(request)
+    path = Path(body.path.strip().strip('"'))
+    if not body.path.strip() or not path.exists():
+        raise HTTPException(400, f"Caminho não encontrado: {body.path}")
+    if path.is_file() and not is_video(path):
+        raise HTTPException(400, "Esse arquivo não é um vídeo suportado (.mp4, .mkv, .avi, .mov, .webm, .m4v).")
+
+    job = {
+        "id": uuid.uuid4().hex,
+        "state": "scanning",
+        "path": str(path),
+        "dirs_scanned": 0,
+        "videos_found": 0,
+    }
+    with _import_jobs_lock:
+        _import_jobs[job["id"]] = job
+        # Guarda só os mais recentes; o front consulta só o último.
+        for old_id in list(_import_jobs)[:-20]:
+            del _import_jobs[old_id]
+    threading.Thread(target=_run_import, args=(job, path), daemon=True).start()
+    return {"job_id": job["id"]}
+
+
+@app.get("/api/import/{job_id}")
+def import_status(job_id: str):
+    job = _import_jobs.get(job_id)
+    if job is None:
+        raise HTTPException(404, "Importação não encontrada.")
+    return dict(job)
+
+
+@app.get("/api/activity")
+def activity():
+    """Resumo do que está sendo processado agora, para o indicador no canto da tela."""
+    state = pipeline.transcription_state()
+    transcription = None
+    if state["video_id"] is not None or state["batch_done"] < state["batch_total"]:
+        current = None
+        if state["video_id"] is not None:
+            with db.get_conn() as conn:
+                row = conn.execute(
+                    "SELECT v.id, v.title, v.course_id, c.name AS course_name FROM videos v "
+                    "JOIN courses c ON c.id = v.course_id WHERE v.id = ?",
+                    (state["video_id"],),
+                ).fetchone()
+            duration = state["duration"]
+            pct = min(99, round(100 * state["progress_sec"] / duration)) if duration else 0
+            started = state["translate_started"]
+            waiting = round(time.time() - started) if started else 0
+            if row:
+                current = {**dict(row), "phase": state["phase"], "pct": pct, "waiting_translation_sec": waiting}
+        total = state["batch_total"]
+        current_fraction = (current["pct"] / 100) if current else 0
+        transcription = {
+            "done": state["batch_done"],
+            "total": total,
+            "pct": min(99, round(100 * (state["batch_done"] + current_fraction) / total)) if total else 0,
+            "current": current,
+        }
 
     with db.get_conn() as conn:
-        video_ids = [row["id"] for row in conn.execute(
-            "SELECT id FROM videos WHERE course_id = ?", (course_id,)
-        )]
-    for video_id in video_ids:
-        pipeline.enqueue(video_id)
+        dub_row = conn.execute(
+            "SELECT v.id, v.title, v.course_id, v.dub_progress_current, v.dub_progress_total "
+            "FROM videos v WHERE v.dub_status = 'processando' LIMIT 1"
+        ).fetchone()
+        dub_queued = conn.execute("SELECT COUNT(*) FROM videos WHERE dub_status = 'na_fila'").fetchone()[0]
+    dub = None
+    if dub_row or dub_queued:
+        dub = {"queued": dub_queued, "current": None}
+        if dub_row:
+            total = dub_row["dub_progress_total"] or 0
+            dub["current"] = {
+                "id": dub_row["id"],
+                "title": dub_row["title"],
+                "course_id": dub_row["course_id"],
+                "pct": round(100 * (dub_row["dub_progress_current"] or 0) / total) if total else 0,
+            }
 
-    return {"course_id": course_id}
+    return {"transcription": transcription, "dub": dub}
 
 
 @app.get("/api/courses")
@@ -102,6 +239,7 @@ def list_courses():
             result.append({
                 "id": c["id"],
                 "name": c["name"],
+                "section_count": len({v["section"] for v in videos if v["section"]}),
                 "video_count": total,
                 "completed_count": done,
                 "progress_pct": round(100 * done / total) if total else 0,
@@ -129,7 +267,8 @@ def get_course(course_id: int):
 
 
 @app.delete("/api/courses/{course_id}")
-def delete_course(course_id: int):
+def delete_course(course_id: int, request: Request):
+    _require_local(request)
     with db.get_conn() as conn:
         cur = conn.execute("DELETE FROM courses WHERE id = ?", (course_id,))
         if cur.rowcount == 0:
@@ -137,8 +276,29 @@ def delete_course(course_id: int):
     return {"ok": True}
 
 
+@app.delete("/api/courses/{course_id}/section")
+def delete_section(course_id: int, request: Request, name: str = ""):
+    """Remove todas as aulas de um módulo (nome exato; "" = aulas avulsas da raiz).
+
+    O nome vai na query (?name=...) porque pode conter "/" (submódulos).
+    Se o curso ficar vazio, ele também é removido.
+    """
+    _require_local(request)
+    with db.get_conn() as conn:
+        if conn.execute("SELECT 1 FROM courses WHERE id = ?", (course_id,)).fetchone() is None:
+            raise HTTPException(404, "Curso não encontrado")
+        cur = conn.execute("DELETE FROM videos WHERE course_id = ? AND section = ?", (course_id, name))
+        if cur.rowcount == 0:
+            raise HTTPException(404, "Módulo não encontrado")
+        remaining = conn.execute("SELECT COUNT(*) FROM videos WHERE course_id = ?", (course_id,)).fetchone()[0]
+        if remaining == 0:
+            conn.execute("DELETE FROM courses WHERE id = ?", (course_id,))
+    return {"ok": True, "removed": cur.rowcount, "course_deleted": remaining == 0}
+
+
 @app.delete("/api/videos/{video_id}")
-def delete_video(video_id: int):
+def delete_video(video_id: int, request: Request):
+    _require_local(request)
     with db.get_conn() as conn:
         cur = conn.execute("DELETE FROM videos WHERE id = ?", (video_id,))
         if cur.rowcount == 0:

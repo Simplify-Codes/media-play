@@ -2,6 +2,17 @@ const api = {
   async importPath(path) {
     return req('/api/import', { method: 'POST', body: { path } });
   },
+  systemStatus() {
+    // Uma chamada por página; home.js e o modo celular usam o mesmo resultado.
+    if (!this._system) this._system = req('/api/system');
+    return this._system;
+  },
+  async importStatus(jobId) {
+    return req(`/api/import/${jobId}`);
+  },
+  async activity() {
+    return req('/api/activity');
+  },
   async listCourses() {
     return req('/api/courses');
   },
@@ -25,6 +36,9 @@ const api = {
   },
   async deleteCourse(id) {
     return req(`/api/courses/${id}`, { method: 'DELETE' });
+  },
+  async deleteSection(courseId, name) {
+    return req(`/api/courses/${courseId}/section?name=${encodeURIComponent(name || '')}`, { method: 'DELETE' });
   },
   async deleteVideo(id) {
     return req(`/api/videos/${id}`, { method: 'DELETE' });
@@ -61,3 +75,8 @@ const STATUS_LABEL = {
   pronto: 'pronto',
   erro: 'erro',
 };
+
+// No celular (outro aparelho da rede) o app é só para assistir: esconde importar/remover.
+api.systemStatus().then((status) => {
+  if (!status.is_local) document.documentElement.classList.add('is-remote');
+}).catch(() => {});

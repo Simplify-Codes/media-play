@@ -23,7 +23,56 @@ Outras opções:
 
 O vídeo original não é alterado. Os dados de transcrição ficam no SQLite e os áudios gerados ficam em `data/dubs`.
 
-## Requisitos
+## Instalação rápida (sem precisar ser dev)
+
+1. **Baixe o projeto:** no GitHub, clique no botão verde **Code → Download ZIP** e extraia a pasta onde quiser (ex.: `Documentos\media-play`).
+2. **Instale:** abra a pasta e dê dois cliques em **`instalar.cmd`**.
+   - Ele instala sozinho o que faltar: Python 3.11, Ollama, as bibliotecas e o modelo de tradução.
+   - Ele detecta se você tem placa NVIDIA (mais rápido) ou não (usa o processador).
+   - Na primeira vez demora de 10 a 30 minutos, porque baixa alguns GB. Se a internet cair, é só rodar de novo: ele continua de onde parou.
+   - Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informações → Executar assim mesmo**.
+3. **Use:** dê dois cliques no atalho **media play** que apareceu na Área de Trabalho. O navegador abre sozinho.
+
+Para fechar o servidor, dê dois cliques em `stop.cmd`.
+
+### Assistir pelo celular
+
+O PC faz a transcrição e a dublagem; o celular (ou tablet, ou outro PC) pode só assistir, desde que esteja **no mesmo Wi-Fi**.
+
+1. Abra o media//play no PC. A janela do `start.cmd` mostra o link (ex.: `http://192.168.0.10:8000`), e a página inicial mostra um **QR code** no painel **Ver no celular**.
+2. No celular, leia o QR code com a câmera ou digite o link no navegador.
+
+Se o celular não abrir a página:
+
+- O `instalar.cmd` pede permissão de administrador para liberar o firewall do Windows. Se você clicou em "Não", rode o instalador de novo e clique em **Sim**.
+- A rede precisa estar como **Privada** no Windows: *Configurações → Rede e Internet → Wi-Fi (ou Ethernet) → sua rede → Perfil de rede: Privada*. Em redes públicas (café, faculdade) o acesso fica bloqueado de propósito.
+
+Pelo celular dá para assistir, gerar dublagem e salvar o progresso. Importar e remover cursos só funciona no PC, para que ninguém na rede consiga mexer nas pastas do seu computador. Para desativar o acesso pela rede, troque `MEDIA_PLAY_HOST=0.0.0.0` por `MEDIA_PLAY_HOST=127.0.0.1` no `config.env`.
+
+Vídeos `.mkv` e `.avi` podem não tocar no navegador do celular; `.mp4` e `.webm` funcionam na maioria dos aparelhos.
+
+Na página inicial, o painel **Status da instalação** mostra se está tudo pronto (modo GPU/CPU, Ollama e modelo). Se algo aparecer com `!!`, rode o `instalar.cmd` de novo.
+
+<details>
+<summary>Opções do instalador</summary>
+
+Para forçar um modo específico, abra o PowerShell na pasta e rode:
+
+```powershell
+.\instalar.cmd -Modo cpu      # força o processador (ex.: se a NVIDIA der erro)
+.\instalar.cmd -Modo nvidia   # força a GPU NVIDIA
+.\instalar.cmd -SemAtalho     # não cria atalho na Área de Trabalho
+```
+
+A escolha fica salva em `config.env`, lido automaticamente pelo `start.cmd`.
+
+</details>
+
+## Instalação manual (para desenvolvedores)
+
+O `instalar.cmd` faz exatamente os passos abaixo. Use esta seção se preferir controlar cada etapa.
+
+### Requisitos
 
 - Windows 10/11 64-bit.
 - Python 3.11 64-bit. Python 3.12 ou mais novo pode exigir ajustes nas dependências de IA.
@@ -34,7 +83,7 @@ O vídeo original não é alterado. Os dados de transcrição ficam no SQLite e 
 
 O projeto aceita vídeos `.mp4`, `.mkv`, `.avi`, `.mov`, `.webm` e `.m4v`. Não é necessário instalar o FFmpeg separadamente para o fluxo padrão do `faster-whisper`.
 
-## 1. Instalar o Python
+### 1. Instalar o Python
 
 1. Baixe o Python 3.11 para Windows em [python.org](https://www.python.org/downloads/windows/).
 2. No instalador, marque **Add python.exe to PATH**.
@@ -47,7 +96,7 @@ py -3.11 --version
 
 O resultado deve começar com `Python 3.11`.
 
-## 2. Instalar o Ollama
+### 2. Instalar o Ollama
 
 Baixe e instale o Ollama para Windows em [ollama.com](https://ollama.com/download/windows). Depois, abra um PowerShell e baixe o modelo usado pelo projeto:
 
@@ -64,7 +113,7 @@ ollama serve
 
 O `media//play` acessa o Ollama localmente em `http://127.0.0.1:11434`. O próprio Ollama decide se usa GPU ou CPU para gerar a tradução; isso é separado da configuração do Whisper descrita abaixo.
 
-## 3. Baixar o projeto e criar o ambiente virtual
+### 3. Baixar o projeto e criar o ambiente virtual
 
 ```powershell
 git clone <URL_DO_REPOSITORIO> media-play
@@ -73,7 +122,7 @@ py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --upgrade pip
 ```
 
-### NVIDIA / CUDA
+#### NVIDIA / CUDA
 
 Use o arquivo principal, que inclui as bibliotecas CUDA/cuDNN usadas pelo Whisper:
 
@@ -95,7 +144,7 @@ Para confirmar que o driver NVIDIA está acessível:
 nvidia-smi
 ```
 
-### AMD ou CPU
+#### AMD ou CPU
 
 AMD não usa o caminho CUDA deste projeto. Use o backend CPU do Whisper:
 
@@ -108,9 +157,9 @@ $env:MEDIA_PLAY_WHISPER_COMPUTE_TYPE="int8"
 
 O modo CPU é compatível com processadores AMD e Intel. Ele pode levar mais tempo para transcrever vídeos longos, mas não precisa de placa NVIDIA.
 
-As variáveis de ambiente valem apenas para a janela atual do PowerShell. Se abrir outra janela, configure-as novamente antes de executar `start.cmd`.
+As variáveis de ambiente valem apenas para a janela atual do PowerShell. Para não precisar configurá-las sempre, salve-as em um arquivo `config.env` na raiz (veja a seção de configurações); o `start.cmd` lê esse arquivo automaticamente.
 
-## 4. Iniciar e parar
+### 4. Iniciar e parar
 
 Com o Ollama funcionando e o modo de processamento configurado:
 
@@ -128,10 +177,21 @@ Para parar apenas o servidor do projeto:
 
 O comando de parada não encerra o Ollama, pois ele pode estar sendo usado por outros projetos.
 
-## 5. Usar a aplicação
+## Usar a aplicação
 
-1. Na home, abra **Preparar transcrição e tradução** para conferir a configuração de NVIDIA ou CPU.
+1. Na home, confira o painel **Status da instalação** (modo NVIDIA ou CPU, Ollama e modelo).
 2. Cole o caminho de uma pasta com vídeos ou de um vídeo único.
+   - Se a pasta tiver subpastas, cada subpasta vira um **módulo** do curso. Exemplo:
+
+     ```text
+     D:\Estudos\React\             -> curso "React"
+       00-boas-vindas.mp4          -> aula avulsa (aparece primeiro)
+       01-Introducao\aula 1.mp4    -> módulo "01 Introducao"
+       02-Hooks\useState.mp4       -> módulo "02 Hooks"
+       02-Hooks\Extras\bonus.mp4   -> módulo "02 Hooks / Extras"
+     ```
+
+   - A ordem segue os números dos nomes (`aula 2` vem antes de `aula 10`). Pastas ocultas, como `.git`, são ignoradas.
 3. Clique em **Adicionar**.
 4. Aguarde as aulas saírem de `processando` para `pronto`.
 5. Abra uma aula pronta.
@@ -158,6 +218,8 @@ MEDIA_PLAY_WHISPER_COMPUTE_TYPE=int8
 MEDIA_PLAY_WHISPER_MODEL=small
 ```
 
+Essas variáveis podem ficar no arquivo `config.env` (uma por linha, `NOME=valor`). Variáveis definidas na janela do PowerShell têm prioridade sobre o arquivo.
+
 Modelos maiores podem melhorar a transcrição, mas exigem mais memória e tempo:
 
 ```powershell
@@ -175,6 +237,7 @@ data/media_play.db banco SQLite local
 data/dubs/         faixas WAV geradas pela dublagem
 cursos/            vídeos locais de exemplo ou importados manualmente
 .run/              PID e logs do servidor
+config.env         modo GPU/CPU salvo pelo instalador
 ```
 
 Os arquivos de vídeo importados continuam no local original. Remover um curso ou uma aula do aplicativo não remove o arquivo de vídeo do disco.
@@ -194,7 +257,7 @@ Confirme que `qwen3.5:latest` aparece na lista.
 
 ### Erro CUDA, `cublas` ou `cudnn`
 
-Isso normalmente indica driver NVIDIA ausente, desatualizado ou modo CUDA selecionado em um computador sem NVIDIA. Para usar CPU:
+Isso normalmente indica driver NVIDIA ausente, desatualizado ou modo CUDA selecionado em um computador sem NVIDIA. Para usar CPU, rode `.\instalar.cmd -Modo cpu` ou, só na janela atual:
 
 ```powershell
 $env:MEDIA_PLAY_WHISPER_DEVICE="cpu"
@@ -218,7 +281,7 @@ Confira se o ambiente virtual existe:
 Test-Path .\.venv\Scripts\python.exe
 ```
 
-Se retornar `False`, recrie-o seguindo a seção de instalação. Os logs ficam em `.run/backend.out.log` e `.run/backend.err.log`.
+Se retornar `False`, rode o `instalar.cmd` de novo (ou recrie-o seguindo a instalação manual). Os logs ficam em `.run/backend.out.log` e `.run/backend.err.log`.
 
 ## Desenvolvimento
 
