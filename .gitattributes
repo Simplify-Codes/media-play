@@ -1,0 +1,3 @@
+# Scripts .cmd precisam de CRLF no Windows; guarda assim no repositorio
+# para quem baixa o ZIP pelo GitHub receber o arquivo certo.
+*.cmd -text
