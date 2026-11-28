@@ -1,301 +1,294 @@
 # media//play
 
-Aplicação local para transformar cursos e vídeos em outro idioma em uma experiência em português: transcrição automática, tradução de legendas, dublagem com voz sintética e player com áudio traduzido sincronizado.
+[![Versão](https://img.shields.io/github/v/release/Simplify-Codes/media-play?label=vers%C3%A3o)](https://github.com/Simplify-Codes/media-play/releases/latest)
+[![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-green)](LICENSE)
+![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4)
+![Python 3.11](https://img.shields.io/badge/Python-3.11-3776AB)
+![Roda offline](https://img.shields.io/badge/IA-100%25%20local-c9f04d)
 
-## Nome do repositório
+Assista a cursos e vídeos de outros países **com legenda e dublagem em português**, direto no seu computador.
 
-Sugestão principal: **`media-play`**. É curto, fácil de localizar e continua fazendo sentido mesmo se o projeto ganhar novos idiomas ou recursos.
+Você escolhe a pasta do curso e o media//play faz o resto:
 
-Outras opções:
+- 🎧 **transcreve** o áudio original (inglês);
+- 🇧🇷 **traduz** cada frase para português do Brasil;
+- 🗣️ **dubla** com voz em português, sincronizada com o vídeo;
+- 📱 deixa você **assistir no celular** pelo Wi-Fi de casa.
 
-- `media-dub`
-- `lingua-play`
-- `dublab`
-- `tradplay`
+Tudo roda no seu PC: nada é enviado para a internet e os seus vídeos não são alterados.
 
-## Como funciona
+---
 
-1. Você importa uma pasta ou um vídeo pela página inicial.
-2. O Whisper transcreve o áudio original.
-3. O Ollama traduz cada trecho para português brasileiro.
-4. O Piper gera a voz traduzida e cria uma faixa de áudio alinhada ao tempo do vídeo.
-5. O player reproduz o vídeo original com a dublagem sincronizada, ou permite voltar ao áudio original.
+## Do que você precisa
 
-O vídeo original não é alterado. Os dados de transcrição ficam no SQLite e os áudios gerados ficam em `data/dubs`.
+- **Windows 10 ou 11** (64 bits).
+- **Uns 12 GB livres** no disco, para os programas e os modelos de tradução.
+- **Internet na primeira vez**, para baixar tudo. Depois funciona offline.
+- **Placa de vídeo NVIDIA** é opcional: sem ela funciona igual, só que mais devagar.
 
-## Instalação rápida (sem precisar ser dev)
+---
 
-1. **Baixe o projeto:** no GitHub, clique no botão verde **Code → Download ZIP** e extraia a pasta onde quiser (ex.: `Documentos\media-play`).
-2. **Instale:** abra a pasta e dê dois cliques em **`instalar.cmd`**.
-   - Ele instala sozinho o que faltar: Python 3.11, Ollama, as bibliotecas e o modelo de tradução.
-   - Ele detecta se você tem placa NVIDIA (mais rápido) ou não (usa o processador).
-   - Na primeira vez demora de 10 a 30 minutos, porque baixa alguns GB. Se a internet cair, é só rodar de novo: ele continua de onde parou.
-   - Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informações → Executar assim mesmo**.
-3. **Use:** dê dois cliques no atalho **media play** que apareceu na Área de Trabalho. O navegador abre sozinho.
+## Instalação em 3 passos
 
-Para fechar o servidor, dê dois cliques em `stop.cmd`.
+### 1. Baixe o projeto
 
-### Assistir pelo celular
+**[⬇️ Clique aqui para baixar o media//play (ZIP)](https://github.com/Simplify-Codes/media-play/archive/refs/heads/main.zip)**
 
-O PC faz a transcrição e a dublagem; o celular (ou tablet, ou outro PC) pode só assistir, desde que esteja **no mesmo Wi-Fi**.
+Depois, clique com o botão direito no arquivo baixado → **Extrair tudo** e escolha uma pasta (ex.: `Documentos`). Vai aparecer uma pasta chamada `media-play-main`.
 
-1. Abra o media//play no PC. A janela do `start.cmd` mostra o link (ex.: `http://192.168.0.10:8000`), e a página inicial mostra um **QR code** no painel **Ver no celular**.
-2. No celular, leia o QR code com a câmera ou digite o link no navegador.
+<sub>Também dá para baixar pelo botão verde **Code → Download ZIP** desta página, ou uma versão específica em [Releases](https://github.com/Simplify-Codes/media-play/releases).</sub>
 
-Se o celular não abrir a página:
+### 2. Rode o instalador
 
-- O `instalar.cmd` pede permissão de administrador para liberar o firewall do Windows. Se você clicou em "Não", rode o instalador de novo e clique em **Sim**.
-- A rede precisa estar como **Privada** no Windows: *Configurações → Rede e Internet → Wi-Fi (ou Ethernet) → sua rede → Perfil de rede: Privada*. Em redes públicas (café, faculdade) o acesso fica bloqueado de propósito.
+Abra a pasta extraída e dê **dois cliques em `instalar.cmd`**.
 
-Pelo celular dá para assistir, gerar dublagem e salvar o progresso. Importar e remover cursos só funciona no PC, para que ninguém na rede consiga mexer nas pastas do seu computador. Para desativar o acesso pela rede, troque `MEDIA_PLAY_HOST=0.0.0.0` por `MEDIA_PLAY_HOST=127.0.0.1` no `config.env`.
+Ele cuida de tudo sozinho: instala o que faltar, descobre se o seu PC tem placa NVIDIA e cria um atalho na Área de Trabalho.
 
-Vídeos `.mkv` e `.avi` podem não tocar no navegador do celular; `.mp4` e `.webm` funcionam na maioria dos aparelhos.
+> ⏳ **Na primeira vez leva de 10 a 30 minutos**, porque baixa alguns GB. Pode deixar rodando.
+> Se a internet cair, é só rodar o `instalar.cmd` de novo: ele continua de onde parou.
 
-Na página inicial, o painel **Status da instalação** mostra se está tudo pronto (modo GPU/CPU, Ollama e modelo). Se algo aparecer com `!!`, rode o `instalar.cmd` de novo.
+Durante a instalação o Windows pode perguntar algumas coisas:
+
+| Se aparecer… | Faça isso |
+|---|---|
+| "O Windows protegeu o computador" | Clique em **Mais informações** → **Executar assim mesmo** |
+| "Deseja permitir que este aplicativo faça alterações?" | Clique em **Sim**. É o instalador liberando o acesso pelo celular |
+
+### 3. Abra
+
+Dê dois cliques no atalho **media play** na Área de Trabalho. O navegador abre sozinho com o app.
+
+Para fechar, dê dois cliques em **`stop.cmd`**, na pasta do projeto.
+
+---
+
+## Como usar
+
+### Adicionar um curso
+
+1. Copie o caminho da pasta do curso. No Explorador de Arquivos, clique na barra de endereço e copie, por exemplo `D:\Estudos\React`.
+2. Cole no campo da página inicial e clique em **+ Adicionar**.
+3. A tela mostra o que está acontecendo: *"Analisando pastas… 12 pastas · 48 vídeos encontrados"*.
+
+Se a pasta tiver **subpastas**, cada uma vira um **módulo** do curso:
+
+```text
+D:\Estudos\React\                  →  curso "React"
+├── 00-boas-vindas.mp4             →  aula avulsa (aparece primeiro)
+├── 01-Introducao\
+│   ├── aula 1.mp4                 →  módulo "01 Introducao"
+│   └── aula 2.mp4
+└── 02-Hooks\
+    ├── useState.mp4               →  módulo "02 Hooks"
+    └── Extras\bonus.mp4           →  módulo "02 Hooks / Extras"
+```
+
+A ordem segue os números dos nomes (`aula 2` vem antes de `aula 10`).
+Também dá para adicionar **um vídeo só**, colando o caminho do arquivo.
+
+Formatos aceitos: `.mp4`, `.mkv`, `.avi`, `.mov`, `.webm` e `.m4v`.
+
+### Acompanhar o progresso
+
+Depois de adicionar, o media//play começa a criar as legendas sozinho, uma aula por vez.
+No **canto inferior direito** aparece quanto falta: *"Processando aula 3 de 48 · 6%"*. Clique nele para ver os detalhes.
+
+Você pode assistir às aulas que já ficaram **prontas** enquanto as outras são processadas.
+
+> 💡 Leva tempo: cada aula pode levar de alguns minutos até o tempo dela mesma ou mais, dependendo do PC.
+> **Feche jogos e programas pesados** enquanto processa, porque eles disputam a placa de vídeo e deixam tudo bem mais lento.
+
+### Assistir com legenda e dublagem
+
+1. Abra o curso e clique numa aula **pronta**.
+2. A legenda em português já aparece. Ao lado fica a transcrição completa: clique numa frase para pular até ela.
+3. Para ouvir em português, clique em **Gerar dublagem** e, quando terminar, em **Ativar dublagem**.
+
+A dublagem acompanha o vídeo quando você pausa, avança ou muda a velocidade. Dá para voltar ao áudio original quando quiser.
+
+### Remover
+
+Passe o mouse sobre um curso, módulo ou aula e clique no **×** (ou em **Remover módulo**). Uma janela confirma antes de apagar.
+Isso apaga só as legendas e o progresso do app: **os seus arquivos de vídeo continuam no computador.**
+
+---
+
+## Assistir no celular 📱
+
+O PC faz o trabalho pesado e o celular (ou tablet) só assiste. Os dois precisam estar **no mesmo Wi-Fi**.
+
+1. Abra o media//play no PC.
+2. Na página inicial, aponte a câmera do celular para o **QR code** do painel **Ver no celular**.
+   Ou digite no navegador do celular o link que aparece ali, algo como `http://192.168.0.10:8000`.
+
+Pelo celular dá para assistir, gerar dublagem e continuar de onde parou. **Adicionar e remover cursos só pelo PC**, para que ninguém no Wi-Fi mexa nas pastas do seu computador.
+
+**O celular não abre a página?**
+
+- **A rede do Windows precisa estar como "Privada":** *Configurações → Rede e Internet → Wi-Fi (ou Ethernet) → sua rede → Perfil de rede: **Privada***. Em redes públicas (café, faculdade) o acesso é bloqueado de propósito.
+- **Se você clicou em "Não" na permissão do instalador,** rode o `instalar.cmd` de novo e clique em **Sim**.
+- **Vídeos `.mkv` e `.avi` podem não tocar no celular.** Os `.mp4` funcionam em quase todos os aparelhos.
+
+---
+
+## Dúvidas e problemas comuns
 
 <details>
-<summary>Opções do instalador</summary>
+<summary><b>Está muito lento / parece travado</b></summary>
 
-Para forçar um modo específico, abra o PowerShell na pasta e rode:
+- Na **primeira aula** o media//play baixa e carrega o modelo de transcrição, o que pode levar alguns minutos. O indicador do canto mostra *"Carregando o modelo de transcrição…"*.
+- **Feche jogos, edição de vídeo e outros programas pesados.** Eles ocupam a placa de vídeo, e a tradução fica muito mais lenta. Se o tradutor demorar, o indicador avisa *"Aguardando o tradutor (Ollama)…"*.
+- Sem placa NVIDIA, tudo roda no processador e é normal levar mais tempo.
+
+</details>
+
+<details>
+<summary><b>O painel "Status da instalação" mostra <code>!!</code></b></summary>
+
+Feche o media//play (`stop.cmd`), rode o **`instalar.cmd`** de novo e abra outra vez. O instalador só refaz o que estiver faltando.
+
+Se aparecer **"Tradutor (Ollama) não respondeu"**, abra o **Ollama** pelo menu Iniciar.
+
+</details>
+
+<details>
+<summary><b>Uma aula ficou com "erro"</b></summary>
+
+As causas mais comuns:
+
+- o arquivo de vídeo foi movido, renomeado ou está corrompido;
+- o tradutor (Ollama) ficou sem responder por muito tempo, geralmente com a placa de vídeo ocupada por um jogo.
+
+Resolva a causa, remova o curso e adicione de novo.
+
+</details>
+
+<details>
+<summary><b>Erro com NVIDIA, CUDA, <code>cublas</code> ou <code>cudnn</code></b></summary>
+
+Atualize o driver da NVIDIA pelo **NVIDIA App** ou pelo site da NVIDIA. Se continuar, use o modo processador: abra o PowerShell na pasta do projeto e rode:
 
 ```powershell
-.\instalar.cmd -Modo cpu      # força o processador (ex.: se a NVIDIA der erro)
+.\instalar.cmd -Modo cpu
+```
+
+</details>
+
+<details>
+<summary><b>Meu PC tem placa AMD</b></summary>
+
+Funciona normalmente. O instalador detecta isso sozinho e usa o processador para a transcrição.
+
+</details>
+
+<details>
+<summary><b>O app não abre depois de clicar no atalho</b></summary>
+
+- Na **primeira vez** ele pode levar 1 a 2 minutos para abrir. A janela preta mostra *"na primeira vez pode levar 1-2 minutos"*.
+- Se a janela disser que **ainda não foi instalado**, rode o `instalar.cmd`.
+- Se mesmo assim não abrir, os detalhes do erro ficam em `.run\backend.err.log`, dentro da pasta do projeto. Mande esse arquivo para quem estiver te ajudando.
+
+</details>
+
+<details>
+<summary><b>Como atualizar para uma versão nova?</b></summary>
+
+Baixe o ZIP novo, extraia **por cima** da pasta antiga (escolha a mesma pasta e confirme substituir os arquivos) e rode o `instalar.cmd` outra vez. Os seus cursos e o progresso ficam salvos na pasta `data` e não se perdem.
+
+</details>
+
+---
+
+## Para desenvolvedores
+
+<details>
+<summary><b>Como funciona por dentro</b></summary>
+
+1. **Whisper** (`faster-whisper`, modelo `small`) transcreve o áudio original.
+2. **Ollama** (modelo `qwen3.5:latest`) traduz cada trecho para português; a transcrição e a tradução rodam em paralelo.
+3. **Piper** gera a voz e monta uma faixa WAV alinhada ao tempo do vídeo.
+4. O **player** toca o vídeo original e sincroniza a faixa dublada com ele.
+
+Backend em **FastAPI** + **SQLite**; frontend em HTML, CSS e JavaScript puros, sem etapa de build.
+
+```text
+backend/app/        API, fila de processamento, Whisper, tradução e dublagem
+frontend/           biblioteca, página do curso e player
+scripts/            instalador, start e stop (PowerShell)
+data/media_play.db  banco SQLite (cursos, legendas, progresso)
+data/dubs/          faixas de dublagem geradas
+.run/               PID e logs do servidor
+config.env          configuração local gerada pelo instalador
+```
+
+</details>
+
+<details>
+<summary><b>Opções do instalador</b></summary>
+
+```powershell
+.\instalar.cmd -Modo cpu      # força o processador
 .\instalar.cmd -Modo nvidia   # força a GPU NVIDIA
 .\instalar.cmd -SemAtalho     # não cria atalho na Área de Trabalho
 ```
 
-A escolha fica salva em `config.env`, lido automaticamente pelo `start.cmd`.
+Passo a passo do que ele faz: instala Python 3.11 e Ollama (via `winget`, ou pelos instaladores oficiais se o `winget` não existir), detecta NVIDIA com `nvidia-smi`, cria o `.venv`, instala `requirements.txt` (CUDA) ou `requirements-cpu.txt`, grava o `config.env`, baixa o modelo do Ollama, cria uma regra de firewall para a porta 8000 só em redes privadas e cria o atalho.
 
 </details>
 
-## Instalação manual (para desenvolvedores)
+<details>
+<summary><b>Configuração (<code>config.env</code>)</b></summary>
 
-O `instalar.cmd` faz exatamente os passos abaixo. Use esta seção se preferir controlar cada etapa.
+O `start.cmd` lê o `config.env` da raiz. Uma variável por linha, no formato `NOME=valor`. Variáveis já definidas na janela do PowerShell têm prioridade.
 
-### Requisitos
+| Variável | Padrão | O que faz |
+|---|---|---|
+| `MEDIA_PLAY_WHISPER_DEVICE` | `cuda` | `cuda` (NVIDIA) ou `cpu` |
+| `MEDIA_PLAY_WHISPER_COMPUTE_TYPE` | `float16` em CUDA, `int8` em CPU | Precisão do Whisper |
+| `MEDIA_PLAY_WHISPER_MODEL` | `small` | `medium`/`large-v3` transcrevem melhor, mas usam mais memória e tempo |
+| `MEDIA_PLAY_HOST` | `0.0.0.0` | `0.0.0.0` libera o acesso pela rede local; `127.0.0.1` restringe a este PC |
 
-- Windows 10/11 64-bit.
-- Python 3.11 64-bit. Python 3.12 ou mais novo pode exigir ajustes nas dependências de IA.
-- Ollama instalado e com o modelo `qwen3.5:latest` baixado.
-- Internet na primeira instalação e no primeiro uso do Whisper, para baixar o modelo `small`.
-- Para NVIDIA: driver NVIDIA atualizado e uma GPU com memória suficiente para o modelo escolhido.
-- Para AMD ou computadores sem NVIDIA: o modo CPU funciona, mas a transcrição é mais lenta.
+</details>
 
-O projeto aceita vídeos `.mp4`, `.mkv`, `.avi`, `.mov`, `.webm` e `.m4v`. Não é necessário instalar o FFmpeg separadamente para o fluxo padrão do `faster-whisper`.
+<details>
+<summary><b>Instalação manual</b></summary>
 
-### 1. Instalar o Python
-
-1. Baixe o Python 3.11 para Windows em [python.org](https://www.python.org/downloads/windows/).
-2. No instalador, marque **Add python.exe to PATH**.
-3. Feche e abra um novo PowerShell.
-4. Confirme a instalação:
+Requisitos: Windows 10/11 64-bit, Python **3.11** 64-bit (versões mais novas podem quebrar dependências de IA) e [Ollama](https://ollama.com/download/windows).
 
 ```powershell
-py -3.11 --version
-```
-
-O resultado deve começar com `Python 3.11`.
-
-### 2. Instalar o Ollama
-
-Baixe e instale o Ollama para Windows em [ollama.com](https://ollama.com/download/windows). Depois, abra um PowerShell e baixe o modelo usado pelo projeto:
-
-```powershell
-ollama pull qwen3.5:latest
-ollama list
-```
-
-Se o Ollama não estiver rodando como serviço, inicie-o em outra janela:
-
-```powershell
-ollama serve
-```
-
-O `media//play` acessa o Ollama localmente em `http://127.0.0.1:11434`. O próprio Ollama decide se usa GPU ou CPU para gerar a tradução; isso é separado da configuração do Whisper descrita abaixo.
-
-### 3. Baixar o projeto e criar o ambiente virtual
-
-```powershell
-git clone <URL_DO_REPOSITORIO> media-play
+git clone https://github.com/Simplify-Codes/media-play.git
 cd media-play
+ollama pull qwen3.5:latest
+
 py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt      # NVIDIA
+# ou: .\.venv\Scripts\python.exe -m pip install -r requirements-cpu.txt   (AMD/CPU)
 ```
 
-#### NVIDIA / CUDA
+Crie um `config.env` (veja a tabela acima) e rode `.\start.cmd`. Para parar, `.\stop.cmd`; ele não encerra o Ollama, que pode estar sendo usado por outros programas.
 
-Use o arquivo principal, que inclui as bibliotecas CUDA/cuDNN usadas pelo Whisper:
-
-```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-```
-
-Antes de iniciar o projeto, configure o Whisper para CUDA:
-
-```powershell
-$env:MEDIA_PLAY_WHISPER_DEVICE="cuda"
-$env:MEDIA_PLAY_WHISPER_COMPUTE_TYPE="float16"
-.\start.cmd
-```
-
-Para confirmar que o driver NVIDIA está acessível:
-
-```powershell
-nvidia-smi
-```
-
-#### AMD ou CPU
-
-AMD não usa o caminho CUDA deste projeto. Use o backend CPU do Whisper:
-
-```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements-cpu.txt
-$env:MEDIA_PLAY_WHISPER_DEVICE="cpu"
-$env:MEDIA_PLAY_WHISPER_COMPUTE_TYPE="int8"
-.\start.cmd
-```
-
-O modo CPU é compatível com processadores AMD e Intel. Ele pode levar mais tempo para transcrever vídeos longos, mas não precisa de placa NVIDIA.
-
-As variáveis de ambiente valem apenas para a janela atual do PowerShell. Para não precisar configurá-las sempre, salve-as em um arquivo `config.env` na raiz (veja a seção de configurações); o `start.cmd` lê esse arquivo automaticamente.
-
-### 4. Iniciar e parar
-
-Com o Ollama funcionando e o modo de processamento configurado:
-
-```powershell
-.\start.cmd
-```
-
-Abra [http://127.0.0.1:8000](http://127.0.0.1:8000) no navegador.
-
-Para parar apenas o servidor do projeto:
-
-```powershell
-.\stop.cmd
-```
-
-O comando de parada não encerra o Ollama, pois ele pode estar sendo usado por outros projetos.
-
-## Usar a aplicação
-
-1. Na home, confira o painel **Status da instalação** (modo NVIDIA ou CPU, Ollama e modelo).
-2. Cole o caminho de uma pasta com vídeos ou de um vídeo único.
-   - Se a pasta tiver subpastas, cada subpasta vira um **módulo** do curso. Exemplo:
-
-     ```text
-     D:\Estudos\React\             -> curso "React"
-       00-boas-vindas.mp4          -> aula avulsa (aparece primeiro)
-       01-Introducao\aula 1.mp4    -> módulo "01 Introducao"
-       02-Hooks\useState.mp4       -> módulo "02 Hooks"
-       02-Hooks\Extras\bonus.mp4   -> módulo "02 Hooks / Extras"
-     ```
-
-   - A ordem segue os números dos nomes (`aula 2` vem antes de `aula 10`). Pastas ocultas, como `.git`, são ignoradas.
-3. Clique em **Adicionar**.
-4. Aguarde as aulas saírem de `processando` para `pronto`.
-5. Abra uma aula pronta.
-6. No player, clique em **Gerar dublagem** se ainda não houver áudio traduzido.
-7. Quando terminar, clique em **Ativar dublagem**.
-
-No player, a faixa de áudio em português acompanha o relógio do vídeo durante reprodução, pausa, seek e mudança de velocidade. A transcrição também pode ser usada para pular diretamente para um trecho.
-
-## Configurações do Whisper
-
-O padrão é o modo NVIDIA:
-
-```text
-MEDIA_PLAY_WHISPER_DEVICE=cuda
-MEDIA_PLAY_WHISPER_COMPUTE_TYPE=float16
-MEDIA_PLAY_WHISPER_MODEL=small
-```
-
-Para CPU:
-
-```text
-MEDIA_PLAY_WHISPER_DEVICE=cpu
-MEDIA_PLAY_WHISPER_COMPUTE_TYPE=int8
-MEDIA_PLAY_WHISPER_MODEL=small
-```
-
-Essas variáveis podem ficar no arquivo `config.env` (uma por linha, `NOME=valor`). Variáveis definidas na janela do PowerShell têm prioridade sobre o arquivo.
-
-Modelos maiores podem melhorar a transcrição, mas exigem mais memória e tempo:
-
-```powershell
-$env:MEDIA_PLAY_WHISPER_MODEL="medium"
-```
-
-O modelo é carregado apenas quando o primeiro vídeo começa a ser processado. Por isso, erros de GPU ou configuração podem aparecer somente nesse momento.
-
-## Pastas e arquivos importantes
-
-```text
-backend/app/       API FastAPI, pipeline, Whisper, tradução e dublagem
-frontend/          interface da biblioteca, curso e player
-data/media_play.db banco SQLite local
-data/dubs/         faixas WAV geradas pela dublagem
-cursos/            vídeos locais de exemplo ou importados manualmente
-.run/              PID e logs do servidor
-config.env         modo GPU/CPU salvo pelo instalador
-```
-
-Os arquivos de vídeo importados continuam no local original. Remover um curso ou uma aula do aplicativo não remove o arquivo de vídeo do disco.
-
-## Solução de problemas
-
-### “Ollama não respondeu”
-
-Verifique se o aplicativo está aberto ou execute:
-
-```powershell
-ollama serve
-ollama list
-```
-
-Confirme que `qwen3.5:latest` aparece na lista.
-
-### Erro CUDA, `cublas` ou `cudnn`
-
-Isso normalmente indica driver NVIDIA ausente, desatualizado ou modo CUDA selecionado em um computador sem NVIDIA. Para usar CPU, rode `.\instalar.cmd -Modo cpu` ou, só na janela atual:
-
-```powershell
-$env:MEDIA_PLAY_WHISPER_DEVICE="cpu"
-$env:MEDIA_PLAY_WHISPER_COMPUTE_TYPE="int8"
-.\start.cmd
-```
-
-### O computador é AMD
-
-Use `requirements-cpu.txt` e as variáveis `MEDIA_PLAY_WHISPER_DEVICE=cpu` e `MEDIA_PLAY_WHISPER_COMPUTE_TYPE=int8`. Não configure `cuda` em uma GPU AMD.
-
-### A primeira aula demora muito
-
-Na primeira transcrição, o Whisper baixa o modelo e o Piper pode carregar a voz local pela primeira vez. Depois disso, o modelo fica em cache e as próximas execuções tendem a iniciar mais rápido.
-
-### O servidor não inicia
-
-Confira se o ambiente virtual existe:
-
-```powershell
-Test-Path .\.venv\Scripts\python.exe
-```
-
-Se retornar `False`, rode o `instalar.cmd` de novo (ou recrie-o seguindo a instalação manual). Os logs ficam em `.run/backend.out.log` e `.run/backend.err.log`.
-
-## Desenvolvimento
-
-Para executar o backend manualmente:
+Para rodar o backend direto, com logs no terminal:
 
 ```powershell
 .\.venv\Scripts\python.exe -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Depois acesse `http://127.0.0.1:8000`. A interface é HTML, CSS e JavaScript sem etapa de build.
+</details>
+
+---
+
+## Encontrou um problema?
+
+Abra uma [issue](https://github.com/Simplify-Codes/media-play/issues/new/choose): tem um formulário em português que pergunta só o necessário.
 
 ## Licença e conteúdo
 
-Defina aqui a licença do projeto antes de publicar o repositório. Vídeos, transcrições e traduções importados pertencem aos respectivos detentores de direitos; use o projeto somente com conteúdo que você tem permissão para processar.
+O código é distribuído sob a [licença MIT](LICENSE): você pode usar, modificar e compartilhar à vontade, desde que mantenha o aviso de autoria.
+
+O media//play usa projetos de terceiros, cada um com a sua própria licença: [faster-whisper](https://github.com/SYSTRAN/faster-whisper), [Ollama](https://github.com/ollama/ollama), o modelo de tradução [Qwen](https://ollama.com/library/qwen3.5), [Piper](https://github.com/OHF-Voice/piper1-gpl) (GPL-3.0) e a voz `pt_BR-faber-medium`. Eles não fazem parte deste repositório: são baixados pelo instalador.
+
+Vídeos, transcrições e traduções pertencem aos respectivos donos dos direitos: use o media//play apenas com conteúdo que você tem permissão para processar.
 
 ## Créditos
 

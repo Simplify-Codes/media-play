@@ -1,0 +1,52 @@
+name: Relatar um problema
+description: Algo não funcionou na instalação ou no uso do media//play
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado por avisar! Antes de abrir, dê uma olhada em **Dúvidas e problemas comuns** no README — muitos casos já têm solução lá.
+  - type: dropdown
+    id: etapa
+    attributes:
+      label: Onde aconteceu?
+      options:
+        - Na instalação (instalar.cmd)
+        - Ao abrir o app (atalho / start.cmd)
+        - Ao adicionar um curso
+        - Na transcrição / tradução (legendas)
+        - Na dublagem
+        - No player
+        - No celular
+        - Outro
+    validations:
+      required: true
+  - type: textarea
+    id: oque
+    attributes:
+      label: O que aconteceu?
+      description: Conte o que você fez e o que apareceu na tela. Prints ajudam muito.
+    validations:
+      required: true
+  - type: dropdown
+    id: placa
+    attributes:
+      label: Placa de vídeo
+      options:
+        - NVIDIA
+        - AMD
+        - Intel / sem placa dedicada
+        - Não sei
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Versão do Windows
+      placeholder: "ex.: Windows 11"
+  - type: textarea
+    id: log
+    attributes:
+      label: Log de erro (opcional)
+      description: Abra o arquivo `.run\backend.err.log` dentro da pasta do projeto e cole aqui as últimas linhas.
+      render: text
